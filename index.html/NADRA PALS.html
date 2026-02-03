@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PALS 2026 - High Capacity Storage System</title>
+    <!-- Fonts and Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Merriweather:wght@700&family=Courier+Prime&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #004d00;
+            --primary-dark: #002b00;
+            --primary-light: #e6f7e6;
+            --accent: #D4AF37; /* Gold */
+            --light: #f4f6f9;
+            --white: #ffffff;
+            --text: #333333;
+            --text-light: #666666;
+            --border: #e0e0e0;
+            --danger: #dc3545;
+            --success: #28a745;
+            --warning: #856404;
+            --shadow: 0 4px 6px rgba(0,0,0,0.05);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+            --sidebar-width: 280px;
+            --header-height: 70px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body { font-family: 'Roboto', sans-serif; background: var(--light); color: var(--text); font-size: 15px; line-height: 1.6; overflow-x: hidden; }
+
+        /* --- UTILS --- */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .justify-between { justify-content: space-between; }
+        .items-center { align-items: center; }
+        .w-full { width: 100%; }
+        .text-center { text-align: center; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        .mt-2 { margin-top: 1rem; }
+        .mb-2 { margin-bottom: 1rem; }
+
+        /* --- BUTTONS --- */
+        .btn {
+            padding: 12px 24px; border: none; border-radius: 6px;
+            cursor: pointer; font-weight: 600; font-size: 14px;
+            transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn:active { transform: scale(0.98); box-shadow: none; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-outline { border: 2px solid var(--primary); color: var(--primary); background: transparent; box-shadow: none; }
+        .btn-outline:hover { background: var(--primary); color: white; }
+        .btn-icon { padding: 8px 12px; border-radius: 4px; font-size: 12px; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: #c82333; }
+        .btn-fetch { background: var(--accent); color: var(--primary-dark); }
+        .btn-fetch:hover { background: #b89628; }
+        .btn-success { background: var(--success); color: white; }
+
+        /* --- TOAST NOTIFICATIONS --- */
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 20000; display: flex; flex-direction: column; gap: 10px; }
+        .toast {
+            background: white; padding: 16px 20px; border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); border-left: 5px solid var(--primary);
+            min-width: 300px; animation: slideIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: flex; align-items: center; gap: 12px;
+        }
+        .toast.error { border-left-color: var(--danger); }
+        .toast.success { border-left-color: var(--success); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* --- PUBLIC LANDING --- */
+        #public-landing { min-height: 100vh; display: flex; flex-direction: column; }
+        .landing-header { background: var(--primary); color: white; padding: 15px 0; box-shadow: var(--shadow-lg); position: sticky; top: 0; z-index: 100; }
+        .landing-hero {
+            background: linear-gradient(rgba(0,77,0,0.85), rgba(0,44,0,0.9)), url('https://picsum.photos/seed/gov/1920/1080.jpg') center/cover;
+            padding: 80px 20px; text-align: center; color: white;
+        }
+        .landing-hero h1 { font-family: 'Merriweather', serif; font-size: 3rem; margin-bottom: 15px; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        .public-actions { margin: -50px auto 40px; position: relative; z-index: 10; display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 30px; padding: 0 20px; max-width: 1100px; }
+        .action-card { background: white; padding: 30px; border-radius: 12px; box-shadow: var(--shadow-lg); border-top: 5px solid var(--accent); }
+
+        /* --- DASHBOARD --- */
+        #dashboard-portal { display: flex; min-height: 100vh; position: relative; }
+        .sidebar {
+            width: var(--sidebar-width); background: var(--primary-dark); color: white;
+            display: flex; flex-direction: column; flex-shrink: 0;
+            position: fixed; top: 0; left: 0; height: 100%; z-index: 1000;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow-y: auto;
+        }
+        .sidebar-header { padding: 25px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: center; background: rgba(0,0,0,0.2); }
+        .nav-links { list-style: none; padding: 20px 0; flex: 1; overflow-y: auto; }
+        
+        .nav-links > li { padding: 0; margin-bottom: 2px; }
+        .nav-item-header {
+            padding: 14px 25px; cursor: pointer; transition: 0.2s;
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 14px; opacity: 0.8; border-left: 4px solid transparent;
+        }
+        .nav-item-header .icon-text { display: flex; align-items: center; gap: 12px; }
+        .nav-item-header i.fa-chevron-down { font-size: 10px; transition: transform 0.3s; }
+        .nav-item-header.open i.fa-chevron-down { transform: rotate(180deg); }
+        .nav-item-header:hover, .nav-item-header.active { background: rgba(255,255,255,0.08); opacity: 1; border-left-color: var(--accent); }
+
+        .submenu { list-style: none; background: rgba(0,0,0,0.2); display: none; }
+        .submenu.open { display: block; animation: fadeIn 0.3s; }
+        .submenu li {
+            padding: 12px 25px 12px 57px; cursor: pointer; transition: 0.2s;
+            font-size: 13px; opacity: 0.7; position: relative;
+        }
+        .submenu li:hover, .submenu li.active { opacity: 1; color: var(--accent); background: rgba(255,255,255,0.05); }
+
+        .main-content { flex: 1; display: flex; flex-direction: column; min-height: 100vh; margin-left: var(--sidebar-width); transition: margin-left 0.3s ease; width: 100%; background: var(--light); }
+        .top-bar-desktop {
+            background: white; padding: 0 30px; height: var(--header-height); display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        }
+        .content-area { padding: 30px; flex: 1; max-width: 1600px; margin: 0 auto; width: 100%; }
+
+        /* --- FORMS --- */
+        .form-container { background: white; border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; border: 1px solid var(--border); }
+        .form-tabs { display: flex; border-bottom: 1px solid var(--border); background: #fafafa; overflow-x: auto; white-space: nowrap; }
+        .form-tab {
+            padding: 16px 28px; cursor: pointer; font-weight: 600; color: #666;
+            border-bottom: 3px solid transparent; transition: 0.2s; font-size: 14px;
+        }
+        .form-tab.active { color: var(--primary); border-bottom-color: var(--primary); background: white; }
+        .form-body { padding: 35px; display: none; }
+        .form-body.active { display: block; animation: fadeIn 0.3s; }
+        
+        /* RESPONSIVE GRID */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 25px; margin-bottom: 25px; }
+        
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 13px; color: #444; }
+        .form-control {
+            width: 100%; padding: 12px 15px; border: 1px solid #ccc; border-radius: 6px;
+            font-size: 14px; background: #fff; transition: all 0.2s; height: 45px;
+        }
+        .form-control:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(0, 77, 0, 0.1); }
+        .form-control[readonly] { background-color: #f8f9fa; cursor: not-allowed; border-color: #eee; color: #555; }
+        .form-control:disabled { background-color: #e9ecef; cursor: not-allowed; }
+
+        .fetch-section {
+            background: #f0fdf4; border: 1px solid #bbf7d0; padding: 25px; border-radius: 8px; margin-bottom: 30px;
+        }
+        .fetch-section h4 { color: #166534; margin-bottom: 15px; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+
+        /* FEE BOX */
+        .fee-box {
+            background: #fff; border: 1px solid #e2e8f0; padding: 20px; border-radius: 8px; margin-bottom: 25px;
+        }
+        .fee-box h4 { color: var(--primary); margin-bottom: 15px; font-size: 16px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .fee-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: #555; }
+        .fee-row.penalty { color: var(--danger); font-weight: bold; }
+        .fee-total { display: flex; justify-content: space-between; margin-top: 15px; font-weight: bold; color: var(--primary); font-size: 18px; border-top: 2px dashed #cbd5e1; padding-top: 15px; }
+
+        /* Image Upload */
+        .img-upload-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .img-preview-box {
+            border: 2px dashed var(--border); border-radius: 8px; padding: 10px; text-align: center; background: #fafafa;
+            height: 190px; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            cursor: pointer; position: relative; overflow: hidden; transition: all 0.2s;
+        }
+        .img-preview-box:hover { border-color: var(--primary); background: #fff; box-shadow: var(--shadow); }
+        .img-preview-box img { width: 100%; height: 100%; object-fit: contain; position: absolute; top:0; left:0; z-index: 2; }
+        .img-preview-box span { font-size: 32px; color: #ccc; margin-bottom: 8px; z-index: 1; }
+        .img-preview-box p { font-size: 12px; color: #888; z-index: 1; font-weight: 600; }
+        .img-preview-box input { display: none; }
+
+        /* Verification Card */
+        .verify-card {
+            display: flex; flex-direction: column; background: white; border: 1px solid #e2e8f0;
+            border-radius: 12px; overflow: hidden; font-family: 'Roboto', sans-serif;
+            box-shadow: var(--shadow-lg); align-items: center; padding: 30px;
+            max-width: 500px; margin: 0 auto; position: relative;
+        }
+        .verify-photo {
+            width: 160px; height: 180px; flex-shrink: 0; background: #f1f5f9;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 20px auto; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden;
+        }
+        .verify-photo img { width: 100%; height: 100%; object-fit: cover; }
+        .verify-details { width: 100%; text-align: left; }
+        .verify-details h4 { color: var(--primary); margin-bottom: 15px; border-bottom: 2px solid #eee; padding-bottom: 10px; font-size: 18px; text-align: center; letter-spacing: 1px; text-transform: uppercase; }
+        .verify-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; border-bottom: 1px dotted #f1f5f9; padding-bottom: 4px; }
+        .verify-label { color: #64748b; font-weight: 500; }
+        .verify-value { font-weight: 700; color: #0f172a; text-align: right; }
+
+        /* Verification Action Buttons */
+        .verify-actions {
+            margin-top: 20px; width: 100%; display: flex; gap: 10px; justify-content: center;
+        }
+
+        /* TABLES */
+        .table-container { overflow-x: auto; background: white; border-radius: 8px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 800px; }
+        thead { background: #f8fafc; color: #334155; border-bottom: 2px solid #e2e8f0; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+        tr:hover { background-color: #f8fafc; }
+        .badge { padding: 5px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; display: inline-block; text-transform: uppercase; }
+        .badge-approved { background: #dcfce7; color: #166534; }
+        .badge-prohibited { background: #fef9c3; color: #854d0e; }
+        .badge-nonprohibited { background: #e0f2fe; color: #075985; }
+        .badge-inactive { background: #f1f5f9; color: #64748b; text-decoration: line-through; }
+
+        /* --- STORAGE MANAGER --- */
+        .storage-widget {
+            background: white; padding: 30px; border-radius: 12px; border-left: 5px solid #6366f1; box-shadow: var(--shadow); margin-bottom: 20px;
+        }
+        .storage-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .progress-bar-bg { background: #e2e8f0; height: 24px; border-radius: 12px; overflow: hidden; position: relative; }
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #4f46e5, #6366f1); width: 0%; transition: width 1s ease-in-out; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; color: white; font-size: 11px; font-weight: bold; }
+        .storage-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 15px; }
+        .storage-stat { text-align: center; padding: 10px; background: #f8fafc; border-radius: 8px; }
+        .storage-stat small { color: #64748b; font-size: 11px; text-transform: uppercase; display: block; }
+        .storage-stat strong { color: #0f172a; font-size: 18px; display: block; }
+
+        /* --- RECEIPT MODAL --- */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 9999;
+            backdrop-filter: blur(4px);
+        }
+        .receipt-wrapper {
+            display: flex; flex-direction: column; align-items: center; gap: 20px;
+        }
+        .receipt-paper {
+            width: 2.4in; min-height: 2.6in; background: white; padding: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3); position: relative; font-family: 'Roboto', sans-serif;
+            border-top: 4px solid var(--primary); font-size: 8px; display: flex; flex-direction: column;
+            color: #000000 !important; overflow: hidden;
+        }
+        .receipt-header { text-align: center; border-bottom: 1px dashed #000; padding-bottom: 4px; margin-bottom: 4px; }
+        .receipt-header h2 { font-size: 10px; color: var(--primary); margin: 0; text-transform: uppercase; letter-spacing: 1px; }
+        .receipt-header p { font-size: 8px; color: #333; margin: 1px 0 0; font-weight: bold; }
+        .receipt-row { display: flex; justify-content: space-between; font-size: 8px; margin-bottom: 2px; color: #000; }
+        .receipt-label { color: #444; font-weight: 500; }
+        .receipt-value { font-weight: 700; text-align: right; }
+        .receipt-divider { border-bottom: 1px solid #eee; margin: 4px 0; }
+        .receipt-table { width: 100%; border-collapse: collapse; margin-top: 2px; font-size: 8px; }
+        .receipt-table td { padding: 1px 0; border-bottom: 1px dotted #ddd; }
+        .receipt-table td:last-child { text-align: right; font-weight: bold; }
+        .receipt-total { margin-top: auto; text-align: right; font-size: 10px; font-weight: 800; color: var(--primary); padding-top: 4px; border-top: 1px dashed #000; }
+        .receipt-paid-stamp { border: 1px solid var(--success); color: var(--success); transform: rotate(-10deg); display: inline-block; padding: 1px 6px; font-weight: 800; border-radius: 4px; margin-top: 4px; font-size: 9px; }
+        .receipt-footer { text-align: center; margin-top: 4px; border-top: 1px dashed #000; padding-top: 4px; }
+        .receipt-arabic { font-family: serif; font-size: 9px; direction: rtl; margin-bottom: 1px; }
+        .receipt-actions { 
+            display: flex; gap: 15px; justify-content: center; width: 100%; 
+            background: white; padding: 15px; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        /* --- LOGIN MODAL SPECIFIC --- */
+        .modal-box { position: relative; }
+        .login-logo-container {
+            width: 100px; height: 100px; margin: 0 auto 20px auto;
+            background: white; border-radius: 50%; padding: 5px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .login-logo-container img {
+            width: 100%; height: 100%; object-fit: contain; border-radius: 50%;
+        }
+
+        /* --- INQUIRY FORM SPECIFIC OVERRIDES --- */
+        #view-inquiry .form-container { max-width: 1100px; width: 100%; margin: 20px auto 40px auto; }
+        #view-inquiry .form-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar { transform: translateX(-100%); width: 280px; }
+            .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .top-bar-desktop { display: none; }
+            .mobile-top-bar { display: flex; }
+            .content-area { padding: 20px; }
+            .form-grid { grid-template-columns: repeat(2, 1fr); gap: 15px; }
+            #view-inquiry .form-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 600px) {
+            .form-grid { grid-template-columns: 1fr; }
+            #view-inquiry .form-grid { grid-template-columns: 1fr; }
+            .img-upload-grid { grid-template-columns: 1fr 1fr; }
+            .btn { width: 100%; }
+            .verify-card { width: 100%; }
+            table, thead, tbody, th, td, tr { display: block; }
+            thead tr { position: absolute; top: -9999px; left: -9999px; }
+            tr { border: 1px solid #ccc; border-radius: 8px; margin-bottom: 15px; padding: 15px; background: white; }
+            td { border: none; border-bottom: 1px solid #eee; position: relative; padding-left: 50%; padding-top: 10px; padding-bottom: 10px; text-align: right; }
+            td:before { position: absolute; top: 12px; left: 0; width: 45%; padding-right: 10px; white-space: nowrap; text-align: left; font-weight: bold; color: #555; content: attr(data-label); }
+            td:last-child { border-bottom: 0; }
+        }
+
+        /* PRINT STYLES */
+        @media print {
+            body * { visibility: hidden; }
+            
+            /* Print Receipt Only */
+            body.printing-receipt .receipt-paper, body.printing-receipt .receipt-paper * { visibility: visible; }
+            body.printing-receipt .receipt-paper { position: absolute; left: 0; top: 0; width: 2.4in; margin: 0; padding: 5px; box-shadow: none; border: none; overflow: hidden; }
+            body.printing-receipt .receipt-actions { display: none !important; }
+
+            /* Print Verification Card Only */
+            body.printing-verification .verify-card, body.printing-verification .verify-card * { visibility: visible; }
+            body.printing-verification .verify-card { 
+                position: absolute; left: 0; top: 0; width: 100%; max-width: 100%; margin: 0; 
+                padding: 20px; box-shadow: none; border: 2px solid #000; 
+            }
+            body.printing-verification .verify-actions { display: none !important; }
+        }
+
+        #sidebar-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; display: none; }
+        #sidebar-overlay.active { display: block; }
+        .mobile-top-bar { display: none; background: white; padding: 15px; align-items: center; justify-content: space-between; box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 900; }
+        .hamburger { font-size: 24px; color: var(--primary); cursor: pointer; padding: 5px; }
+    </style>
+</head>
+<body>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container"></div>
+
+    <!-- VIEW1: PUBLIC LANDING -->
+    <div id="public-landing">
+        <header class="landing-header">
+            <div class="container flex justify-between items-center">
+                <div class="flex items-center" style="gap: 15px;">
+                    <!-- Government Logo Added Here -->
+                    <img src="https://z-cdn-media.chatglm.cn/files/2f5b309a-15a6-4cf1-9797-610c4b030535.png?auth_key=1869879272-31fe34550f54432c8929d59d7c3b6e98-0-a91d06f71c684d1a95c3b0538ae1d189" alt="Government of Punjab" style="width: 50px; height: 50px; object-fit: contain; border-radius: 50%; background: white; padding: 2px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
+                    <div>
+                        <h2 style="font-size: 20px; margin: 0; line-height: 1.2; font-weight: 700;">PALS 2026</h2>
+                        <small style="opacity: 0.9; font-size: 13px; letter-spacing: 0.5px;">Home Department Govt of Punjab</small>
+                    </div>
+                </div>
+                <button class="btn btn-outline" style="border-color: white; color: white; font-size: 13px;" onclick="showLoginModal()">
+                    <i class="fas fa-lock"></i> Admin Login
+                </button>
+            </div>
+        </header>
+
+        <section class="landing-hero">
+            <h1>Punjab Arms Licensing System</h1>
+            <p style="max-width: 700px; margin: 0 auto; font-size: 1.1rem; opacity: 0.9;">Home Department Government of Punjab<br>Powered by NADRA</p>
+        </section>
+
+        <section class="container">
+            <div class="public-actions">
+                <!-- Check Status Card -->
+                <div class="action-card">
+                    <h3 style="color: var(--primary); margin-bottom: 25px; display: flex; align-items: center; gap: 10px; font-size: 1.2rem;">
+                        <i class="fas fa-search"></i> Check Status
+                    </h3>
+                    <div class="form-group">
+                        <label>Application Number</label>
+                        <input type="text" id="publicAppNo" class="form-control" placeholder="e.g. APP-123456">
+                    </div>
+                    <button class="btn btn-primary w-full" onclick="checkPublicStatus()">Check Status</button>
+                    <div id="publicStatusResult" class="status-result-box"></div>
+                </div>
+
+                <!-- Verify License Card -->
+                <div class="action-card">
+                    <h3 style="color: var(--primary); margin-bottom: 25px; display: flex; align-items: center; gap: 10px; font-size: 1.2rem;">
+                        <i class="fas fa-qrcode"></i> Verify License
+                    </h3>
+                    <div class="form-group">
+                        <label>License Number</label>
+                        <input type="text" id="publicLicNo" class="form-control" placeholder="e.g. 3310123456">
+                    </div>
+                    <button class="btn btn-outline w-full" onclick="verifyPublicLicense()">Verify Now</button>
+                    <div id="publicVerifyResult" class="status-result-box"></div>
+                </div>
+            </div>
+        </section>
+        
+        <footer style="background: #e9ecef; padding: 20px; text-align: center; margin-top: auto; color: #666; font-size: 13px;">
+            &copy; 2026 Punjab Arms Licensing System. All Rights Reserved. <br> Powered by NADRA
+        </footer>
+    </div>
+
+    <!-- VIEW 2: INTERNAL DASHBOARD -->
+    <div id="dashboard-portal" class="hidden">
+        
+        <!-- Mobile Sidebar Overlay -->
+        <div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <!-- Government Logo Added to Sidebar -->
+                <img src="https://z-cdn-media.chatglm.cn/files/2f5b309a-15a6-4cf1-9797-610c4b030535.png?auth_key=1869879272-31fe34550f54432c8929d59d7c3b6e98-0-a91d06f71c684d1a95c3b0538ae1d189" alt="Govt Logo" style="width: 60px; height: 60px; margin: 0 auto 10px auto; object-fit: contain; border-radius: 50%; background: white; padding: 4px;">
+                <h3 style="font-size: 1.2rem; font-weight: 700;">PALS Portal</h3>
+                <small style="opacity: 0.7; text-transform: uppercase; letter-spacing: 1px; font-size: 11px;">Home Department Punjab</small>
+            </div>
+            <ul class="nav-links">
+                <li>
+                    <div class="nav-item-header active" id="nav-dash" onclick="switchView('dashboard')">
+                        <div class="icon-text"><i class="fas fa-chart-pie"></i> Dashboard</div>
+                    </div>
+                </li>
+
+                <!-- APPLICATIONS WITH SUBMENU -->
+                <li>
+                    <div class="nav-item-header" id="nav-forms" onclick="toggleSubmenu('nav-forms')">
+                        <div class="icon-text"><i class="fas fa-file-signature"></i> Applications</div>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <ul class="submenu" id="submenu-apps">
+                        <li onclick="openSpecificTab('new')" id="sub-new">New License Application</li>
+                        <li onclick="openSpecificTab('renewal')" id="sub-renewal">License Renewal Application</li>
+                        <li onclick="openSpecificTab('transfer')" id="sub-transfer">Transfer of Arms License</li>
+                        <li onclick="openSpecificTab('duplicate')" id="sub-duplicate">Duplicate License Application</li>
+                    </ul>
+                </li>
+
+                <li>
+                    <div class="nav-item-header" id="nav-records" onclick="switchView('records')">
+                        <div class="icon-text"><i class="fas fa-list-alt"></i> All Records</div>
+                    </div>
+                </li>
+                
+                <li>
+                    <div class="nav-item-header" id="nav-storage" onclick="switchView('storage')">
+                        <div class="icon-text"><i class="fas fa-hdd"></i> Storage Manager</div>
+                    </div>
+                </li>
+
+                <li>
+                    <div class="nav-item-header" id="nav-inquiry" onclick="switchView('inquiry')">
+                        <div class="icon-text"><i class="fas fa-search-location"></i> License Inquiry</div>
+                    </div>
+                </li>
+
+                <li>
+                    <div class="nav-item-header" id="nav-checkstatus" onclick="switchView('checkstatus')">
+                        <div class="icon-text"><i class="fas fa-search"></i> Check Status</div>
+                    </div>
+                </li>
+
+                <!-- OTHERS MENU -->
+                <li>
+                    <div class="nav-item-header" id="nav-others" onclick="toggleSubmenu('nav-others')">
+                        <div class="icon-text"><i class="fas fa-ellipsis-h"></i> Settings</div>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <ul class="submenu" id="submenu-others">
+                        <li onclick="exportData()" style="color: #4ade80;"><i class="fas fa-download"></i> Backup Data (JSON)</li>
+                        <li onclick="logout()" style="color: #f87171;"><i class="fas fa-sign-out-alt"></i> Logout</li>
+                    </ul>
+                </li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <div class="top-bar-desktop">
+                <h2 style="font-size: 18px; color: var(--primary); font-weight: 700;">PALS Punjab</h2>
+                <div class="flex items-center" style="gap: 15px;">
+                    <span style="font-size: 14px; color: #666; font-weight: 500;">Administrator</span>
+                    <div style="width: 40px; height: 40px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Top Bar -->
+            <div class="mobile-top-bar">
+                <div class="hamburger" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </div>
+                <h3 style="font-size: 18px; color: var(--primary); font-weight: 700;">PALS 2026</h3>
+                <div style="width: 35px; height: 35px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                    <i class="fas fa-user"></i>
+                </div>
+            </div>
+
+            <div class="content-area">
+                
+                <!-- DASHBOARD STATS -->
+                <div id="view-dashboard">
+                    <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 40px;">
+                        <div style="background: white; padding: 30px; border-radius: 12px; border-left: 5px solid var(--primary); box-shadow: var(--shadow);">
+                            <h3 style="font-size: 14px; color: #666; text-transform: uppercase; letter-spacing: 1px;">Total Applications</h3>
+                            <p id="stat-total" style="font-size: 36px; font-weight: 800; color: var(--primary); margin-top: 10px;">0</p>
+                        </div>
+                        <div style="background: white; padding: 30px; border-radius: 12px; border-left: 5px solid var(--accent); box-shadow: var(--shadow);">
+                            <h3 style="font-size: 14px; color: #666; text-transform: uppercase; letter-spacing: 1px;">Issued Licenses</h3>
+                            <p id="stat-issued" style="font-size: 36px; font-weight: 800; color: var(--accent); margin-top: 10px;">0</p>
+                        </div>
+                        <div style="background: white; padding: 30px; border-radius: 12px; border-left: 5px solid #6366f1; box-shadow: var(--shadow);">
+                            <h3 style="font-size: 14px; color: #666; text-transform: uppercase; letter-spacing: 1px;">Storage Used</h3>
+                            <p id="stat-storage" style="font-size: 24px; font-weight: 800; color: #6366f1; margin-top: 10px;">0 MB</p>
+                        </div>
+                    </div>
+                    <div style="margin-top: 20px; text-align: center; padding: 40px; background: white; border-radius: 12px; box-shadow: var(--shadow);">
+                        <i class="fas fa-plus-circle fa-3x" style="color: var(--primary); margin-bottom: 20px;"></i>
+                        <h3 style="margin-bottom: 20px; color: var(--primary);">Create New Application</h3>
+                        <button class="btn btn-primary" style="padding: 15px 40px; font-size: 16px;" onclick="openSpecificTab('new')">Start New Application</button>
+                    </div>
+                </div>
+
+                <!-- STORAGE MANAGER VIEW (NEW) -->
+                <div id="view-storage" class="hidden">
+                    <h3 style="margin-bottom: 25px; font-size: 1.4rem; color: var(--primary);">System Storage Manager</h3>
+                    
+                    <div class="storage-widget">
+                        <div class="storage-header">
+                            <div>
+                                <h4 style="margin-bottom: 5px; color: #1e293b;">Database Capacity</h4>
+                                <small style="color: #64748b;">IndexedDB High-Performance Storage</small>
+                            </div>
+                            <div style="text-align: right;">
+                                <h2 style="color: #6366f1; margin: 0;">~1 TB</h2>
+                                <small style="color: #64748b;">Theoretical Limit</small>
+                            </div>
+                        </div>
+
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="storage-bar" style="width: 0%;">0% Used</div>
+                        </div>
+
+                        <div class="storage-info-grid">
+                            <div class="storage-stat">
+                                <small>Total Records</small>
+                                <strong id="storage-record-count">0</strong>
+                            </div>
+                            <div class="storage-stat">
+                                <small>Images Stored</small>
+                                <strong id="storage-img-count">0</strong>
+                            </div>
+                            <div class="storage-stat">
+                                <small>Actual Size</small>
+                                <strong id="storage-actual-size">0 KB</strong>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #e2e8f0; text-align: right;">
+                            <button class="btn btn-danger" onclick="clearDatabase()"><i class="fas fa-trash"></i> Clear Entire Database</button>
+                        </div>
+                    </div>
+
+                    <div style="background: white; padding: 30px; border-radius: 12px; box-shadow: var(--shadow);">
+                        <h4 style="margin-bottom: 15px;">About Storage</h4>
+                        <p style="color: #666; font-size: 14px; line-height: 1.6;">
+                            This system utilizes <strong>IndexedDB</strong>, a powerful browser database capable of storing significant amounts of structured data, including files and Blobs. Unlike traditional LocalStorage (limited to ~5MB), this system scales dynamically with your available disk space, allowing you to store thousands of high-resolution license photos and documents without performance degradation.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- FORMS VIEW -->
+                <div id="view-forms" class="hidden">
+                    <div class="form-container">
+                        <div class="form-tabs">
+                            <div class="form-tab active" onclick="openFormTab('new')" id="tab-new">New License</div>
+                            <div class="form-tab" onclick="openFormTab('renewal')" id="tab-renewal">Renewal</div>
+                            <div class="form-tab" onclick="openFormTab('transfer')" id="tab-transfer">Transfer</div>
+                            <div class="form-tab" onclick="openFormTab('duplicate')" id="tab-duplicate">Duplicate</div>
+                        </div>
+
+                        <!-- NEW LICENSE FORM -->
+                        <div id="form-new" class="form-body active">
+                            <h3 style="margin-bottom: 30px; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 15px; font-size: 1.4rem;">New License Application</h3>
+                            <form onsubmit="handleFormSubmit(event, 'New License')">
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Full Name *</label><input type="text" name="name" class="form-control" required></div>
+                                    <div class="form-group"><label>Father's Name *</label><input type="text" name="fatherName" class="form-control" required></div>
+                                    <div class="form-group"><label>CNIC Number *</label><input type="text" name="cnic" class="form-control" placeholder="XXXXX-XXXXXXX-X" required></div>
+                                    <div class="form-group"><label>CNIC Issue Date *</label><input type="date" name="cnicIssueDate" class="form-control" required></div>
+                                    
+                                    <div class="form-group"><label>License Issue Date *</label><input type="date" name="licenseIssueDate" class="form-control" required></div>
+                                    <div class="form-group"><label>Gender *</label><select name="gender" class="form-control" required><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
+                                    
+                                    <div class="form-group"><label>District (Punjab) *</label><select name="district" class="form-control" required id="n_district"><option value="">Select District</option></select></div>
+                                    <div class="form-group"><label>Profession *</label><input type="text" name="profession" class="form-control" required></div>
+                                    
+                                    <div class="form-group"><label>License Type *</label><select name="licenseType" id="n_licenseType" class="form-control" required><option value="">Select Type</option><option value="Non-Prohibited Bore">Non-Prohibited Bore</option><option value="Prohibited Bore">Prohibited Bore</option></select></div>
+                                    <div class="form-group"><label>Weapon Type *</label><select name="weaponType" class="form-control" required><option value="">Select Weapon</option><option value="Pistol">Pistol</option><option value="Revolver">Revolver</option><option value="Rifle">Rifle</option><option value="Shotgun">Shotgun</option></select></div>
+                                    <div class="form-group"><label>Caliber / Bore *</label><input type="text" name="caliber" class="form-control" required></div>
+                                    
+                                    <div class="form-group"><label>Cartridges Allowed *</label><select name="cartridges" class="form-control" required><option value="">Select</option><option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="200">200</option><option value="500">500</option></select></div>
+                                    <div class="form-group"><label>Validity (Scope) *</label><select name="validityScope" class="form-control" required><option value="">Select</option><option value="Punjab Only">Punjab Only</option><option value="All Pakistan">All Pakistan</option></select></div>
+                                    <div class="form-group"><label>Priority *</label><select name="priority" class="form-control" required><option value="Executive">Executive</option><option value="Normal">Normal</option></select></div>
+                                </div>
+                                
+                                <div class="form-group"><label>Permanent Address *</label><textarea name="address" class="form-control" rows="2" required></textarea></div>
+                                <div class="form-group"><label>Present Address *</label><textarea name="presentAddress" class="form-control" rows="2" required></textarea></div>
+
+                                <div class="img-upload-grid">
+                                    <div class="img-preview-box" onclick="document.getElementById('n_photo').click()"><span><i class="fas fa-user"></i></span><p>Photo</p><img id="prev_n_photo"><input type="file" id="n_photo" accept="image/*" onchange="preview(this, 'prev_n_photo')"></div>
+                                    <div class="img-preview-box" onclick="document.getElementById('n_cnic_f').click()"><span><i class="fas fa-id-card"></i></span><p>CNIC Front</p><img id="prev_n_cnic_f"><input type="file" id="n_cnic_f" accept="image/*" onchange="preview(this, 'prev_n_cnic_f')"></div>
+                                    <div class="img-preview-box" onclick="document.getElementById('n_cnic_b').click()"><span><i class="fas fa-id-card"></i></span><p>CNIC Back</p><img id="prev_n_cnic_b"><input type="file" id="n_cnic_b" accept="image/*" onchange="preview(this, 'prev_n_cnic_b')"></div>
+                                    <div class="img-preview-box" onclick="document.getElementById('n_sig').click()"><span><i class="fas fa-signature"></i></span><p>Signature</p><img id="prev_n_sig"><input type="file" id="n_sig" accept="image/*" onchange="preview(this, 'prev_n_sig')"></div>
+                                </div>
+
+                                <div class="fee-box">
+                                    <h4><i class="fas fa-calculator"></i> Fee Calculation</h4>
+                                    <div class="form-grid" style="margin-bottom: 10px;">
+                                        <div class="form-group"><label>Duration *</label><select name="duration" class="form-control" required onchange="calculateFees(this, 'fee-display-new', 'new')"><option value="">Select Duration</option><option value="1 Year">1 Year</option><option value="2 Years">2 Years</option><option value="3 Years">3 Years</option><option value="4 Years">4 Years</option><option value="5 Years">5 Years</option></select></div>
+                                        <div class="form-group"><label>Payment Method *</label><select name="paymentMethod" class="form-control" required><option value="">Select Method</option><option value="Jazzcash">Jazzcash</option><option value="Easypaisa">Easypaisa</option><option value="Raast Id">Raast Id</option><option value="Credit Card">Credit Card/Debit Card</option></select></div>
+                                        <div class="form-group"><label>Payment Status *</label><select name="paymentStatus" class="form-control" required><option value="Paid">Paid</option><option value="Unpaid">Unpaid</option></select></div>
+                                    </div>
+                                    <div id="fee-display-new"><div class="fee-row" style="color: #777; font-style: italic;">Please select duration to see fees.</div></div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-full" style="padding: 15px;">Submit Application</button>
+                            </form>
+                        </div>
+
+                        <!-- RENEWAL FORM -->
+                        <div id="form-renewal" class="form-body">
+                            <h3 style="margin-bottom: 30px; color: var(--primary);">License Renewal</h3>
+                            <form onsubmit="handleFormSubmit(event, 'Renewal')">
+                                <div class="fetch-section">
+                                    <h4><i class="fas fa-database"></i> Step 1: Fetch Existing Record</h4>
+                                    <div class="form-grid" style="margin-bottom: 10px;">
+                                        <div class="form-group"><label>CNIC Number *</label><input type="text" name="cnic" id="r_search_cnic" class="form-control" placeholder="XXXXX-XXXXXXX-X" required></div>
+                                        <div class="form-group"><label>License Issue Date *</label><input type="date" name="licenseIssueDate" id="r_search_date" class="form-control" required></div>
+                                    </div>
+                                    <button type="button" class="btn btn-fetch w-full" onclick="fetchRecordDetails('renewal')"><i class="fas fa-search"></i> Proceed / Fetch Details</button>
+                                </div>
+
+                                <div class="img-upload-grid">
+                                    <div class="img-preview-box" onclick="document.getElementById('r_photo').click()"><span><i class="fas fa-user"></i></span><p>Photo</p><img id="prev_r_photo"><input type="file" id="r_photo" accept="image/*" onchange="preview(this, 'prev_r_photo')"></div>
+                                    <div class="img-preview-box" onclick="document.getElementById('r_cnic_f').click()"><span><i class="fas fa-id-card"></i></span><p>CNIC Front</p><img id="prev_r_cnic_f"><input type="file" id="r_cnic_f" accept="image/*" onchange="preview(this, 'prev_r_cnic_f')"></div>
+                                    <div class="img-preview-box" onclick="document.getElementById('r_cnic_b').click()"><span><i class="fas fa-id-card"></i></span><p>CNIC Back</p><img id="prev_r_cnic_b"><input type="file" id="r_cnic_b" accept="image/*" onchange="preview(this, 'prev_r_cnic_b')"></div>
+                                    <div class="img-preview-box" onclick="document.getElementById('r_sig').click()"><span><i class="fas fa-signature"></i></span><p>Signature</p><img id="prev_r_sig"><input type="file" id="r_sig" accept="image/*" onchange="preview(this, 'prev_r_sig')"></div>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Applicant Name *</label><input type="text" name="name" id="r_name" class="form-control" readonly required></div>
+                                    <!-- License Status Display -->
+                                    <div class="form-group"><label>Current License Status</label><input type="text" id="r_status_display" class="form-control" readonly style="font-weight:bold;"></div>
+                                    
+                                    <div class="form-group"><label>License Type *</label><select name="licenseType" id="r_licenseType" class="form-control" readonly><option value="">Select Type</option><option value="Non-Prohibited Bore">Non-Prohibited Bore</option><option value="Prohibited Bore">Prohibited Bore</option></select></div>
+                                    <div class="form-group"><label>Weapon Number *</label><input type="text" name="weaponNumber" id="r_weaponNumber" class="form-control" readonly required></div>
+                                    <div class="form-group"><label>Weapon Type *</label><select name="weaponType" id="r_weapon" class="form-control" readonly><option value="">Select</option><option value="Pistol">Pistol</option><option value="Revolver">Revolver</option><option value="Rifle">Rifle</option><option value="Shotgun">Shotgun</option></select></div>
+                                    <div class="form-group"><label>Caliber *</label><input type="text" name="caliber" id="r_caliber" class="form-control" readonly required></div>
+                                    <div class="form-group"><label>District *</label><select name="district" id="r_district" class="form-control" readonly><option value="">Select District</option></select></div>
+                                    <div class="form-group"><label>Cartridges Allowed *</label><select name="cartridges" id="r_cartridges" class="form-control" readonly><option value="">Select</option><option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="200">200</option><option value="500">500</option></select></div>
+                                    <div class="form-group"><label>Validity (Scope) *</label><select name="validityScope" id="r_scope" class="form-control" readonly><option value="">Select</option><option value="Punjab Only">Punjab Only</option><option value="All Pakistan">All Pakistan</option></select></div>
+                                    
+                                    <!-- NEW ISSUE DATE (Conditional) -->
+                                    <div class="form-group"><label>New Issue Date (If Expired) *</label><input type="date" name="newIssueDate" id="r_new_issue_date" class="form-control" disabled></div>
+                                    
+                                    <div class="form-group"><label>Priority *</label><select name="priority" class="form-control" required><option value="Executive">Executive</option><option value="Normal">Normal</option></select></div>
+                                </div>
+                                <div class="form-group"><label>Present Address *</label><textarea name="presentAddress" class="form-control" rows="2" required></textarea></div>
+                                <div class="fee-box">
+                                    <h4><i class="fas fa-calculator"></i> Fee Calculation</h4>
+                                    <div class="form-grid" style="margin-bottom: 10px;">
+                                        <div class="form-group"><label>Duration *</label><select name="duration" class="form-control" required onchange="calculateFees(this, 'fee-display-renewal', 'renewal')"><option value="">Select Duration</option><option value="1 Year">1 Year</option><option value="2 Years">2 Years</option><option value="3 Years">3 Years</option><option value="4 Years">4 Years</option><option value="5 Years">5 Years</option></select></div>
+                                        <div class="form-group"><label>Payment Method *</label><select name="paymentMethod" class="form-control" required><option value="">Select Method</option><option value="Jazzcash">Jazzcash</option><option value="Easypaisa">Easypaisa</option><option value="Raast Id">Raast Id</option><option value="Credit Card">Credit Card/Debit Card</option></select></div>
+                                        <div class="form-group"><label>Payment Status *</label><select name="paymentStatus" class="form-control" required><option value="Paid">Paid</option><option value="Unpaid">Unpaid</option></select></div>
+                                    </div>
+                                    <div id="fee-display-renewal"><div class="fee-row" style="color: #777; font-style: italic;">Please select duration to see fees.</div></div>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-full">Process Renewal</button>
+                            </form>
+                        </div>
+
+                        <!-- TRANSFER FORM -->
+                        <div id="form-transfer" class="form-body">
+                            <h3 style="margin-bottom: 30px; color: var(--primary);">License Transfer</h3>
+                            <form onsubmit="handleFormSubmit(event, 'Transfer')">
+                                <div class="fetch-section">
+                                    <h4><i class="fas fa-database"></i> Step 1: Fetch Existing Record</h4>
+                                    <div class="form-grid" style="margin-bottom: 10px;">
+                                        <div class="form-group"><label>CNIC Number *</label><input type="text" name="cnic" id="t_search_cnic" class="form-control" placeholder="XXXXX-XXXXXXX-X" required></div>
+                                        <div class="form-group"><label>License Issue Date *</label><input type="date" name="licenseIssueDate" id="t_search_date" class="form-control" required></div>
+                                    </div>
+                                    <button type="button" class="btn btn-fetch w-full" onclick="fetchRecordDetails('transfer')"><i class="fas fa-search"></i> Proceed / Fetch Details</button>
+                                </div>
+                                <div class="img-upload-grid">
+                                    <div class="img-preview-box" onclick="document.getElementById('t_photo').click()"><span><i class="fas fa-user"></i></span><p>New Owner Photo</p><img id="prev_t_photo"><input type="file" id="t_photo" accept="image/*" onchange="preview(this, 'prev_t_photo')"></div>
+                                    <div class="img-preview-box" onclick="document.getElementById('t_cnic_f').click()"><span><i class="fas fa-id-card"></i></span><p>CNIC Front</p><img id="prev_t_cnic_f"><input type="file" id="t_cnic_f" accept="image/*" onchange="preview(this, 'prev_t_cnic_f')"></div>
+                                    <div class="img-preview-box" onclick="document.getElementById('t_cnic_b').click()"><span><i class="fas fa-id-card"></i></span><p>CNIC Back</p><img id="prev_t_cnic_b"><input type="file" id="t_cnic_b" accept="image/*" onchange="preview(this, 'prev_t_cnic_b')"></div>
+                                    <div class="img-preview-box" onclick="document.getElementById('t_sig').click()"><span><i class="fas fa-signature"></i></span><p>Signature</p><img id="prev_t_sig"><input type="file" id="t_sig" accept="image/*" onchange="preview(this, 'prev_t_sig')"></div>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Current Holder Name</label><input type="text" id="t_old_name" class="form-control" readonly style="background:#eee;"></div>
+                                    <div class="form-group"><label>New Owner Name *</label><input type="text" name="name" id="t_name" class="form-control" required></div>
+                                    <div class="form-group"><label>New Owner CNIC *</label><input type="text" name="cnic_new" id="t_cnic_new" class="form-control" required></div>
+                                    <!-- License Status Display -->
+                                    <div class="form-group"><label>Current License Status</label><input type="text" id="t_status_display" class="form-control" readonly style="font-weight:bold;"></div>
+
+                                    <div class="form-group"><label>License Type *</label><select name="licenseType" id="t_licenseType" class="form-control" readonly><option value="">Select Type</option><option value="Non-Prohibited Bore">Non-Prohibited Bore</option><option value="Prohibited Bore">Prohibited Bore</option></select></div>
+                                    <div class="form-group"><label>Weapon Number *</label><input type="text" name="weaponNumber" id="t_weaponNumber" class="form-control" readonly required></div>
+                                    <div class="form-group"><label>Weapon Type *</label><select name="weaponType" id="t_weapon" class="form-control" readonly><option value="">Select</option><option value="Pistol">Pistol</option><option value="Revolver">Revolver</option><option value="Rifle">Rifle</option><option value="Shotgun">Shotgun</option></select></div>
+                                    <div class="form-group"><label>District *</label><select name="district" id="t_district" class="form-control" readonly><option value="">Select District</option></select></div>
+                                    <div class="form-group"><label>Cartridges Allowed *</label><select name="cartridges" id="t_cartridges" class="form-control" readonly><option value="">Select</option><option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="200">200</option><option value="500">500</option></select></div>
+                                    <div class="form-group"><label>Validity (Scope) *</label><select name="validityScope" id="t_scope" class="form-control" readonly><option value="">Select</option><option value="Punjab Only">Punjab Only</option><option value="All Pakistan">All Pakistan</option></select></div>
+                                    
+                                    <!-- NEW ISSUE DATE (Conditional) -->
+                                    <div class="form-group"><label>New Issue Date (If Expired) *</label><input type="date" name="newIssueDate" id="t_new_issue_date" class="form-control" disabled></div>
+                                    
+                                    <div class="form-group"><label>Priority *</label><select name="priority" class="form-control" required><option value="Executive">Executive</option><option value="Normal">Normal</option></select></div>
+                                </div>
+                                <div class="form-group"><label>Present Address *</label><textarea name="presentAddress" class="form-control" rows="2" required></textarea></div>
+                                <div class="fee-box">
+                                    <h4><i class="fas fa-calculator"></i> Fee Calculation</h4>
+                                    <div class="form-grid" style="margin-bottom: 10px;">
+                                        <div class="form-group"><label>Duration *</label><select name="duration" class="form-control" required onchange="calculateFees(this, 'fee-display-transfer', 'transfer')"><option value="">Select Duration</option><option value="1 Year">1 Year</option><option value="2 Years">2 Years</option><option value="3 Years">3 Years</option><option value="4 Years">4 Years</option><option value="5 Years">5 Years</option></select></div>
+                                        <div class="form-group"><label>Payment Method *</label><select name="paymentMethod" class="form-control" required><option value="">Select Method</option><option value="Jazzcash">Jazzcash</option><option value="Easypaisa">Easypaisa</option><option value="Raast Id">Raast Id</option><option value="Credit Card">Credit Card/Debit Card</option></select></div>
+                                        <div class="form-group"><label>Payment Status *</label><select name="paymentStatus" class="form-control" required><option value="Paid">Paid</option><option value="Unpaid">Unpaid</option></select></div>
+                                    </div>
+                                    <div id="fee-display-transfer"><div class="fee-row" style="color: #777; font-style: italic;">Please select duration to see fees.</div></div>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-full">Submit Transfer</button>
+                            </form>
+                        </div>
+
+                         <!-- DUPLICATE FORM -->
+                         <div id="form-duplicate" class="form-body">
+                            <h3 style="margin-bottom: 30px; color: var(--primary);">Duplicate License</h3>
+                            <form onsubmit="handleFormSubmit(event, 'Duplicate')">
+                                <div class="fetch-section">
+                                    <h4><i class="fas fa-database"></i> Step 1: Fetch Existing Record</h4>
+                                    <div class="form-grid" style="margin-bottom: 10px;">
+                                        <div class="form-group"><label>CNIC Number *</label><input type="text" name="cnic" id="d_search_cnic" class="form-control" placeholder="XXXXX-XXXXXXX-X" required></div>
+                                        <div class="form-group"><label>License Issue Date *</label><input type="date" name="licenseIssueDate" id="d_search_date" class="form-control" required></div>
+                                    </div>
+                                    <button type="button" class="btn btn-fetch w-full" onclick="fetchRecordDetails('duplicate')"><i class="fas fa-search"></i> Proceed / Fetch Details</button>
+                                </div>
+                                <div class="img-upload-grid">
+                                    <div class="img-preview-box" onclick="document.getElementById('d_photo').click()"><span><i class="fas fa-user"></i></span><p>Photo</p><img id="prev_d_photo"><input type="file" id="d_photo" accept="image/*" onchange="preview(this, 'prev_d_photo')"></div>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Applicant Name *</label><input type="text" name="name" id="d_name" class="form-control" readonly required></div>
+                                    <!-- License Status Display -->
+                                    <div class="form-group"><label>Current License Status</label><input type="text" id="d_status_display" class="form-control" readonly style="font-weight:bold;"></div>
+
+                                    <div class="form-group"><label>License Type *</label><select name="licenseType" id="d_licenseType" class="form-control" readonly><option value="">Select Type</option><option value="Non-Prohibited Bore">Non-Prohibited Bore</option><option value="Prohibited Bore">Prohibited Bore</option></select></div>
+                                    <div class="form-group"><label>Weapon Number *</label><input type="text" name="weaponNumber" id="d_weaponNumber" class="form-control" readonly required></div>
+                                    <div class="form-group"><label>Weapon Type *</label><select name="weaponType" id="d_weapon" class="form-control" readonly><option value="">Select</option><option value="Pistol">Pistol</option><option value="Revolver">Revolver</option><option value="Rifle">Rifle</option><option value="Shotgun">Shotgun</option></select></div>
+                                    <div class="form-group"><label>District *</label><select name="district" id="d_district" class="form-control" readonly><option value="">Select District</option></select></div>
+                                    <div class="form-group"><label>Cartridges Allowed *</label><select name="cartridges" id="d_cartridges" class="form-control" readonly><option value="">Select</option><option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="200">200</option><option value="500">500</option></select></div>
+                                    <div class="form-group"><label>Validity (Scope) *</label><select name="validityScope" id="d_scope" class="form-control" readonly><option value="">Select</option><option value="Punjab Only">Punjab Only</option><option value="All Pakistan">All Pakistan</option></select></div>
+                                    
+                                    <!-- NEW ISSUE DATE (Conditional) -->
+                                    <div class="form-group"><label>New Issue Date (If Expired) *</label><input type="date" name="newIssueDate" id="d_new_issue_date" class="form-control" disabled></div>
+                                    
+                                    <div class="form-group"><label>Priority *</label><select name="priority" class="form-control" required><option value="Executive">Executive</option><option value="Normal">Normal</option></select></div>
+                                </div>
+                                <div class="form-group"><label>Present Address *</label><textarea name="presentAddress" class="form-control" rows="2" required></textarea></div>
+                                <div class="fee-box">
+                                    <h4><i class="fas fa-calculator"></i> Fee Calculation</h4>
+                                    <div class="form-grid" style="margin-bottom: 10px;">
+                                        <div class="form-group"><label>Duration *</label><select name="duration" class="form-control" required onchange="calculateFees(this, 'fee-display-duplicate', 'duplicate')"><option value="">Select Duration</option><option value="1 Year">1 Year</option><option value="2 Years">2 Years</option><option value="3 Years">3 Years</option><option value="4 Years">4 Years</option><option value="5 Years">5 Years</option></select></div>
+                                        <div class="form-group"><label>Payment Method *</label><select name="paymentMethod" class="form-control" required><option value="">Select Method</option><option value="Jazzcash">Jazzcash</option><option value="Easypaisa">Easypaisa</option><option value="Raast Id">Raast Id</option><option value="Credit Card">Credit Card/Debit Card</option></select></div>
+                                        <div class="form-group"><label>Payment Status *</label><select name="paymentStatus" class="form-control" required><option value="Paid">Paid</option><option value="Unpaid">Unpaid</option></select></div>
+                                    </div>
+                                    <div id="fee-display-duplicate"><div class="fee-row" style="color: #777; font-style: italic;">Please select duration to see fees.</div></div>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-full">Request Duplicate</button>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- LICENSE INQUIRY VIEW (WIDER, AUTO ADJUST) -->
+                <div id="view-inquiry" class="hidden">
+                    <div class="form-container">
+                        <h3 style="margin-bottom: 30px; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 15px; font-size: 1.4rem;">License Inquiry</h3>
+                        
+                        <div class="fetch-section" id="inquiry-search-section">
+                            <h4><i class="fas fa-search"></i> Search License Record</h4>
+                            <div class="form-grid" style="margin-bottom: 10px;">
+                                <div class="form-group"><label>License Number *</label><input type="text" id="inq_search_lic" class="form-control" placeholder="Enter License No"></div>
+                                <div class="form-group"><label>CNIC Number *</label><input type="text" id="inq_search_cnic" class="form-control" placeholder="Enter CNIC"></div>
+                                <div class="form-group"><label>License Issue Date *</label><input type="date" id="inq_search_date" class="form-control"></div>
+                            </div>
+                            <button type="button" class="btn btn-fetch" style="width: 200px;" onclick="fetchInquiryDetails()"><i class="fas fa-search"></i> Proceed</button>
+                        </div>
+
+                        <form id="inquiry-form" class="hidden" onsubmit="handleInquirySubmit(event)">
+                             <div class="img-upload-grid">
+                                <div class="img-preview-box" onclick="document.getElementById('inq_photo').click()"><span><i class="fas fa-user"></i></span><p>Photo</p><img id="prev_inq_photo"><input type="file" id="inq_photo" accept="image/*" onchange="preview(this, 'prev_inq_photo')"></div>
+                                <div class="img-preview-box" onclick="document.getElementById('inq_cnic_f').click()"><span><i class="fas fa-id-card"></i></span><p>CNIC Front</p><img id="prev_inq_cnic_f"><input type="file" id="inq_cnic_f" accept="image/*" onchange="preview(this, 'prev_inq_cnic_f')"></div>
+                                <div class="img-preview-box" onclick="document.getElementById('inq_cnic_b').click()"><span><i class="fas fa-id-card"></i></span><p>CNIC Back</p><img id="prev_inq_cnic_b"><input type="file" id="inq_cnic_b" accept="image/*" onchange="preview(this, 'prev_inq_cnic_b')"></div>
+                                <div class="img-preview-box" onclick="document.getElementById('inq_sig').click()"><span><i class="fas fa-signature"></i></span><p>Signature</p><img id="prev_inq_sig"><input type="file" id="inq_sig" accept="image/*" onchange="preview(this, 'prev_inq_sig')"></div>
+                            </div>
+
+                            <div class="form-grid">
+                                <!-- READ ONLY FIELDS -->
+                                <div class="form-group"><label>License Number *</label><input type="text" name="licenseNo" id="inq_licNo" class="form-control" readonly></div>
+                                <div class="form-group"><label>Weapon Number *</label><input type="text" name="weaponNumber" id="inq_weaponNo" class="form-control" readonly></div>
+                                <div class="form-group"><label>Caliber / Bore *</label><input type="text" name="caliber" id="inq_caliber" class="form-control" readonly></div>
+                                
+                                <!-- EDITABLE FIELDS -->
+                                <div class="form-group"><label>Full Name *</label><input type="text" name="name" id="inq_name" class="form-control" required></div>
+                                <div class="form-group"><label>Father's Name *</label><input type="text" name="fatherName" id="inq_fatherName" class="form-control" required></div>
+                                <div class="form-group"><label>CNIC Number *</label><input type="text" name="cnic" id="inq_cnic" class="form-control" required></div>
+                                <div class="form-group"><label>District *</label><select name="district" id="inq_district" class="form-control" required><option value="">Select District</option></select></div>
+                                <div class="form-group"><label>License Type *</label><select name="licenseType" id="inq_licenseType" class="form-control" required><option value="">Select Type</option><option value="Non-Prohibited Bore">Non-Prohibited Bore</option><option value="Prohibited Bore">Prohibited Bore</option></select></div>
+                                <div class="form-group"><label>Weapon Type *</label><select name="weaponType" id="inq_weaponType" class="form-control" required><option value="">Select</option><option value="Pistol">Pistol</option><option value="Revolver">Revolver</option><option value="Rifle">Rifle</option><option value="Shotgun">Shotgun</option></select></div>
+                                <div class="form-group"><label>Cartridges *</label><select name="cartridges" id="inq_cartridges" class="form-control" required><option value="">Select</option><option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="200">200</option><option value="500">500</option></select></div>
+                                <div class="form-group"><label>Validity Scope *</label><select name="validityScope" id="inq_scope" class="form-control" required><option value="">Select</option><option value="Punjab Only">Punjab Only</option><option value="All Pakistan">All Pakistan</option></select></div>
+                                <div class="form-group"><label>Status *</label><select name="status" id="inq_status" class="form-control" required><option value="Approved">Approved</option><option value="Suspended">Suspended</option><option value="Cancelled">Cancelled</option></select></div>
+                            </div>
+
+                            <div class="form-group"><label>Permanent Address *</label><textarea name="address" id="inq_address" class="form-control" rows="2" required></textarea></div>
+                            <div class="form-group"><label>Present Address *</label><textarea name="presentAddress" id="inq_presentAddress" class="form-control" rows="2" required></textarea></div>
+
+                            <button type="submit" class="btn btn-primary w-full">Update Record</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- RECORDS TABLE VIEW -->
+                <div id="view-records" class="hidden">
+                    <h3 style="margin-bottom: 25px; font-size: 1.4rem; color: var(--primary);">Database Records</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>App No</th>
+                                    <th>License No</th>
+                                    <th>Weapon No</th>
+                                    <th>Name</th>
+                                    <th>License Type</th>
+                                    <th>Status</th>
+                                    <th style="width: 80px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- CHECK STATUS VIEW (INTERNAL) -->
+                <div id="view-checkstatus" class="hidden">
+                    <div class="action-card" style="max-width: 600px; margin: 0 auto;">
+                        <h3 style="color: var(--primary); margin-bottom: 25px;">Check Application Status</h3>
+                        <div class="form-group">
+                            <label>Application Number</label>
+                            <input type="text" id="internalAppNo" class="form-control" placeholder="APP-XXXXXX">
+                        </div>
+                        <button class="btn btn-primary w-full" onclick="checkInternalStatus()">Check</button>
+                        <div id="internalStatusResult" class="status-result-box"></div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="modal">
+        <div class="modal-box" style="background: white; width: 90%; max-width: 400px; padding: 40px; border-radius: 16px; text-align: center; position: relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);">
+            <span class="close-modal" onclick="hideLoginModal()" style="position: absolute; top: 15px; right: 20px; font-size: 28px; cursor: pointer; color: #999;">&times;</span>
+            
+            <!-- Added Government Logo Here -->
+            <div class="login-logo-container">
+                <img src="https://z-cdn-media.chatglm.cn/files/2f5b309a-15a6-4cf1-9797-610c4b030535.png?auth_key=1869879272-31fe34550f54432c8929d59d7c3b6e98-0-a91d06f71c684d1a95c3b0538ae1d189" alt="Government of Punjab Logo">
+            </div>
+
+            <h2 style="margin-bottom: 25px; color: var(--primary); font-size: 1.5rem;">Authority Login</h2>
+            <input type="text" id="username" class="form-control" placeholder="Username" style="margin-bottom: 15px;">
+            <input type="password" id="password" class="form-control" placeholder="Password" style="margin-bottom: 25px;">
+            <button class="btn btn-primary w-full" onclick="performLogin()">Login</button>
+        </div>
+    </div>
+
+    <!-- RECEIPT MODAL -->
+    <div id="receipt-modal" class="modal">
+        <div class="receipt-wrapper">
+            <div class="receipt-paper">
+                <div class="receipt-header">
+                    <p>NADRA Registration Center</p> 
+                    <h2>Payment Receipt</h2>
+                </div>
+                
+                <!-- Applicant Data -->
+                <div class="receipt-row"><span class="receipt-label">Name:</span><span class="receipt-value" id="r-name">---</span></div>
+                <div class="receipt-row"><span class="receipt-label">CNIC:</span><span class="receipt-value" id="r-cnic">---</span></div>
+                <div class="receipt-row"><span class="receipt-label">District:</span><span class="receipt-value" id="r-district">---</span></div>
+                
+                <div class="receipt-divider"></div>
+
+                <div class="receipt-row"><span class="receipt-label">Tracking ID:</span><span class="receipt-value" id="r-track-id">880025268680</span></div>
+                <div class="receipt-row"><span class="receipt-label">Type:</span><span class="receipt-value" id="r-type">PALS (RENEWAL)</span></div>
+                <div class="receipt-row"><span class="receipt-label">License No:</span><span class="receipt-value" id="r-lic-no">---</span></div>
+                <div class="receipt-row"><span class="receipt-label">Weapon No:</span><span class="receipt-value" id="r-weapon-no">---</span></div>
+                <div class="receipt-row"><span class="receipt-label">License Type:</span><span class="receipt-value" id="r-lic-type">---</span></div>
+                <div class="receipt-row"><span class="receipt-label">Weapon Type:</span><span class="receipt-value" id="r-weapon-type">---</span></div>
+                <div class="receipt-row"><span class="receipt-label">Issue Date:</span><span class="receipt-value" id="r-issue-date">--/--/----</span></div>
+                <div class="receipt-row"><span class="receipt-label">Priority:</span><span class="receipt-value" id="r-priority">Executive</span></div>
+                <div class="receipt-row"><span class="receipt-label">Date/Time:</span><span class="receipt-value" id="r-datetime">16 Jan 2026 15:18</span></div>
+
+                <div class="receipt-divider"></div>
+
+                <table class="receipt-table">
+                    <tr><td>App Fee</td><td>0</td></tr>
+                    <tr><td>Srv Fee</td><td>0</td></tr>
+                    <tr><td>Proc Fee</td><td id="r-processing">320</td></tr>
+                    <tr><td>License Fee</td><td id="r-license">7000</td></tr>
+                    <tr id="receipt-penalty-row" class="hidden"><td>Penalty (Late)</td><td id="r-penalty">0</td></tr>
+                </table>
+
+                <div class="receipt-total">PKR <span id="r-total">7320.0</span></div>
+                <div class="text-center" style="margin-top: 2px;"><div id="r-status" class="receipt-paid-stamp">PAID</div></div>
+
+                <div class="receipt-footer">
+                    <div class="receipt-arabic">رسید</div>
+                    <small style="color: #777;">Computer Generated</small>
+                </div>
+            </div>
+            
+            <!-- Buttons BELOW slip -->
+            <div class="receipt-actions">
+                <button class="btn btn-primary" onclick="printReceipt()"><i class="fas fa-print"></i> Print Slip</button>
+                <button class="btn btn-danger" onclick="document.getElementById('receipt-modal').style.display='none'">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION & STATE ---
+        // IndexedDB Setup
+        const DB_NAME = 'PalsDB_2026';
+        const DB_VERSION = 1;
+        let db;
+        let records = []; // In-memory cache
+        let foundOldRecordId = null; // To track which record we are renewing/transferring
+
+        // --- FEE STRUCTURE ---
+        const PROCESSING_FEE = 320;
+        const PENALTY_FEE = 5000;
+        
+        const FEE_STRUCTURE = {
+            '1 Year': 7000,
+            '2 Years': 12000,
+            '3 Years': 17000,
+            '4 Years': 22000,
+            '5 Years': 27000
+        };
+
+        const PUNJAB_DISTRICTS = [
+            "Attock", "Bahawalnagar", "Bahawalpur", "Bhakkar", "Chakwal", "Chiniot", "Dera Ghazi Khan", 
+            "Faisalabad", "Gujranwala", "Gujrat", "Hafizabad", "Jhang", "Jhelum", "Kasur", "Khanewal", 
+            "Khushab", "Lahore", "Layyah", "Lodhran", "Mandi Bahauddin", "Mianwali", "Multan", "Muzaffargarh", 
+            "Narowal", "Nankana Sahib", "Okara", "Pakpattan", "Rahim Yar Khan", "Rajanpur", "Rawalpindi", 
+            "Sahiwal", "Sargodha", "Sheikhupura", "Sialkot", "Toba Tek Singh", "Vehari"
+        ];
+
+        // --- INDEXED DB WRAPPER ---
+        const DB = {
+            open: () => {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open(DB_NAME, DB_VERSION);
+                    
+                    request.onupgradeneeded = (e) => {
+                        db = e.target.result;
+                        if (!db.objectStoreNames.contains('records')) {
+                            const store = db.createObjectStore('records', { keyPath: 'id' });
+                            store.createIndex('cnic', 'cnic', { unique: false });
+                            store.createIndex('licenseNo', 'licenseNo', { unique: false });
+                            store.createIndex('applicationNo', 'applicationNo', { unique: true });
+                        }
+                    };
+                    
+                    request.onsuccess = (e) => {
+                        db = e.target.result;
+                        resolve(db);
+                    };
+                    
+                    request.onerror = (e) => reject("DB Error: " + e.target.error);
+                });
+            },
+            getAll: async () => {
+                return new Promise((resolve, reject) => {
+                    const transaction = db.transaction(['records'], 'readonly');
+                    const store = transaction.objectStore('records');
+                    const request = store.getAll();
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            },
+            add: async (record) => {
+                return new Promise((resolve, reject) => {
+                    const transaction = db.transaction(['records'], 'readwrite');
+                    const store = transaction.objectStore('records');
+                    const request = store.add(record);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            },
+            put: async (record) => {
+                return new Promise((resolve, reject) => {
+                    const transaction = db.transaction(['records'], 'readwrite');
+                    const store = transaction.objectStore('records');
+                    const request = store.put(record);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            },
+            delete: async (id) => {
+                return new Promise((resolve, reject) => {
+                    const transaction = db.transaction(['records'], 'readwrite');
+                    const store = transaction.objectStore('records');
+                    const request = store.delete(id);
+                    request.onsuccess = () => resolve();
+                    request.onerror = () => reject(request.error);
+                });
+            },
+            clear: async () => {
+                return new Promise((resolve, reject) => {
+                    const transaction = db.transaction(['records'], 'readwrite');
+                    const store = transaction.objectStore('records');
+                    const request = store.clear();
+                    request.onsuccess = () => resolve();
+                    request.onerror = () => reject(request.error);
+                });
+            }
+        };
+
+        // --- INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                await DB.open();
+                showToast("High-Performance Database Connected", "success");
+                await loadData();
+                populateDistricts();
+                updateDashboardStats();
+                renderRecordsTable();
+                updateStorageStats();
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to initialize Database", "error");
+            }
+        });
+
+        // --- DATA HANDLING ---
+        async function loadData() {
+            try {
+                records = await DB.getAll();
+            } catch (e) {
+                console.error("Data Load Error:", e);
+                records = [];
+            }
+        }
+
+        async function saveData() {
+            updateDashboardStats();
+            renderRecordsTable();
+            updateStorageStats();
+        }
+
+        // --- STORAGE CALCULATION ---
+        async function updateStorageStats() {
+            if (navigator.storage && navigator.storage.estimate) {
+                const estimate = await navigator.storage.estimate();
+                const usedBytes = estimate.usage;
+                const usedMB = (usedBytes / (1024 * 1024)).toFixed(2);
+                
+                document.getElementById('stat-storage').innerText = usedMB + " MB";
+                document.getElementById('storage-actual-size').innerText = usedMB + " MB";
+                document.getElementById('storage-record-count').innerText = records.length;
+                
+                let imgCount = 0;
+                records.forEach(r => {
+                    if(r.images) {
+                        if(r.images.photo) imgCount++;
+                        if(r.images.cnicFront) imgCount++;
+                        if(r.images.cnicBack) imgCount++;
+                        if(r.images.signature) imgCount++;
+                    }
+                });
+                document.getElementById('storage-img-count').innerText = imgCount;
+
+                const percentage = (usedMB / 1000000) * 100;
+                const bar = document.getElementById('storage-bar');
+                bar.style.width = percentage + "%";
+                bar.innerText = percentage < 0.01 ? "< 0.01% Used" : percentage.toFixed(4) + "% Used";
+            }
+        }
+
+        async function clearDatabase() {
+            if(confirm("WARNING: This will permanently delete all records, images, and data from IndexedDB. This cannot be undone.")) {
+                try {
+                    await DB.clear();
+                    records = [];
+                    saveData();
+                    showToast("Database Wiped Successfully", "success");
+                } catch(e) {
+                    showToast("Error clearing database", "error");
+                }
+            }
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(records, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "pals_2026_backup.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+            showToast("Database backed up!", "success");
+        }
+
+        // --- UI HELPERS ---
+        function showToast(message, type = "success") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 500); }, 3000);
+        }
+
+        function populateDistricts() {
+            const ids = ['n_district', 'r_district', 't_district', 'd_district', 'inq_district'];
+            ids.forEach(id => {
+                const select = document.getElementById(id);
+                if(select) {
+                    select.innerHTML = '<option value="">Select District</option>';
+                    PUNJAB_DISTRICTS.forEach(d => {
+                        select.innerHTML += `<option value="${d}">${d}</option>`;
+                    });
+                }
+            });
+        }
+
+        // --- EXPIRY LOGIC ---
+        function getExpiryDateObj(issueDateStr, durationStr) {
+            if(!issueDateStr) return null;
+            const startDate = new Date(issueDateStr);
+            const startYear = startDate.getFullYear();
+            const yearsMatch = durationStr.match(/(\d+)/);
+            const durationYears = yearsMatch ? parseInt(yearsMatch[0]) : 0;
+            const targetYear = startYear + durationYears;
+            return new Date(targetYear, 11, 31);
+        }
+
+        function calculateFees(selectEl, displayId, formType) {
+            const duration = selectEl.value;
+            const display = document.getElementById(displayId);
+            
+            if (!duration || !FEE_STRUCTURE[duration]) {
+                display.innerHTML = '<div class="fee-row" style="color: #777; font-style: italic;">Please select duration to see fees.</div>';
+                return;
+            }
+
+            let isLate = false;
+            let penalty = 0;
+
+            if (formType !== 'new') {
+                const prefix = formType.charAt(0);
+                const statusField = document.getElementById(`${prefix}_status_display`);
+                if (statusField && statusField.value === 'EXPIRED') {
+                    isLate = true;
+                    penalty = PENALTY_FEE;
+                }
+            }
+
+            const baseFee = FEE_STRUCTURE[duration];
+            const total = PROCESSING_FEE + baseFee + penalty;
+
+            let html = `
+                <div class="fee-row"><span>Proc Fee:</span> <span>PKR ${PROCESSING_FEE}/-</span></div>
+                <div class="fee-row"><span>License Fee (${duration}):</span> <span>PKR ${baseFee}/-</span></div>
+            `;
+
+            if (isLate && penalty > 0) {
+                html += `<div class="fee-row penalty"><span>Penalty (Late Submission):</span> <span>PKR ${penalty}/-</span></div>`;
+            }
+
+            html += `<div class="fee-total"><span>Total:</span> <span>PKR ${total}/-</span></div>`;
+            display.innerHTML = html;
+        }
+
+        // --- NAVIGATION ---
+        function showLoginModal() { document.getElementById('login-modal').style.display = 'flex'; }
+        function hideLoginModal() { document.getElementById('login-modal').style.display = 'none'; }
+        
+        function performLogin() {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            if(u === 'admin' && p === '11221314') {
+                hideLoginModal();
+                document.getElementById('public-landing').classList.add('hidden');
+                document.getElementById('dashboard-portal').classList.remove('hidden');
+                showToast("Welcome back, Admin!");
+            } else {
+                showToast("Invalid Credentials", "error");
+            }
+        }
+
+        function logout() {
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('public-landing').classList.remove('hidden');
+            document.getElementById('dashboard-portal').classList.add('hidden');
+            showToast("Logged out successfully");
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('sidebar-overlay').classList.toggle('active');
+        }
+
+        function toggleSubmenu(id) {
+            const header = document.getElementById(id);
+            const submenu = header.nextElementSibling;
+            if (submenu.classList.contains('submenu')) {
+                const isOpen = submenu.classList.contains('open');
+                submenu.classList.toggle('open');
+                header.classList.toggle('open');
+            }
+        }
+
+        function switchView(viewName) {
+            ['dashboard', 'forms', 'inquiry', 'records', 'checkstatus', 'storage'].forEach(v => {
+                document.getElementById('view-' + v).classList.add('hidden');
+            });
+            document.getElementById('view-' + viewName).classList.remove('hidden');
+            document.querySelectorAll('.nav-item-header').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.submenu li').forEach(el => el.classList.remove('active'));
+            const navItem = document.getElementById('nav-' + viewName);
+            if(navItem) navItem.classList.add('active');
+            if(window.innerWidth <= 1024) toggleSidebar();
+        }
+
+        function openSpecificTab(tabName) {
+            switchView('forms');
+            const appsHeader = document.getElementById('nav-forms');
+            const appsMenu = document.getElementById('submenu-apps');
+            appsMenu.classList.add('open');
+            appsHeader.classList.add('open');
+            appsHeader.classList.add('active');
+            openFormTab(tabName);
+            document.querySelectorAll('.submenu li').forEach(el => el.classList.remove('active'));
+            const subItem = document.getElementById('sub-' + tabName);
+            if(subItem) subItem.classList.add('active');
+            if(window.innerWidth <= 1024) toggleSidebar();
+        }
+
+        function openFormTab(tabName) {
+            document.querySelectorAll('.form-body').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.form-tab').forEach(el => el.classList.remove('active'));
+            document.getElementById('form-' + tabName).classList.add('active');
+            document.getElementById('tab-' + tabName).classList.add('active');
+        }
+
+        // --- IMAGE HANDLING ---
+        function preview(input, imgId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById(imgId);
+                    img.src = e.target.result; img.style.display = 'block';
+                    const parent = img.parentElement;
+                    if(parent.querySelector('span')) parent.querySelector('span').style.display = 'none';
+                    if(parent.querySelector('p')) parent.querySelector('p').style.display = 'none';
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        const getImgSrc = (id) => { 
+            const img = document.getElementById(id); 
+            return (img && img.src && img.style.display !== 'none') ? img.src : null; 
+        };
+
+        // --- GENERATORS ---
+        function generateTrackingId() { return "8800" + Math.floor(10000000 + Math.random() * 90000000).toString(); }
+        function generateLicenseNo() { return "3310" + Math.floor(100000 + Math.random() * 900000); }
+        function generateWeaponNo() {
+            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            const l1 = letters[Math.floor(Math.random() * letters.length)];
+            const l2 = letters[Math.floor(Math.random() * letters.length)];
+            const nums = Math.floor(1000 + Math.random() * 9000); 
+            return `${l1}${l2}-${nums}`;
+        }
+
+        // --- FETCH RECORD DETAILS LOGIC ---
+        async function fetchRecordDetails(type) {
+            let prefix = type.charAt(0); 
+            const cnic = document.getElementById(`${prefix}_search_cnic`).value.trim();
+            const date = document.getElementById(`${prefix}_search_date`).value.trim();
+
+            if(!cnic || !date) { showToast("Enter CNIC No and Issue Date", "error"); return; }
+
+            const record = records.find(r => r.cnic === cnic && r.licenseIssueDate === date);
+
+            if(record) {
+                showToast("Record Found", "success");
+                foundOldRecordId = record.id; // Store ID to update later
+
+                if(document.getElementById(`${prefix}_name`)) document.getElementById(`${prefix}_name`).value = record.name;
+                if(document.getElementById(`${prefix}_district`)) document.getElementById(`${prefix}_district`).value = record.district;
+                if(document.getElementById(`${prefix}_weapon`)) document.getElementById(`${prefix}_weapon`).value = record.weaponType;
+                if(document.getElementById(`${prefix}_caliber`)) document.getElementById(`${prefix}_caliber`).value = record.caliber || '';
+                if(document.getElementById(`${prefix}_cartridges`)) document.getElementById(`${prefix}_cartridges`).value = record.cartridges || '100';
+                if(document.getElementById(`${prefix}_scope`)) document.getElementById(`${prefix}_scope`).value = record.validityScope || 'Punjab Only';
+                if(document.getElementById(`${prefix}_licenseType`)) document.getElementById(`${prefix}_licenseType`).value = record.licenseType || '';
+                if(document.getElementById(`${prefix}_weaponNumber`)) document.getElementById(`${prefix}_weaponNumber`).value = record.weaponNumber || '';
+                
+                if(type === 'transfer' && document.getElementById('t_old_name')) document.getElementById('t_old_name').value = record.name;
+
+                const statusDisplay = document.getElementById(`${prefix}_status_display`);
+                const newDateInput = document.getElementById(`${prefix}_new_issue_date`);
+                
+                let isExpired = false;
+                
+                if (record.licenseIssueDate && record.duration) {
+                    const expiryDate = getExpiryDateObj(record.licenseIssueDate, record.duration);
+                    if (expiryDate) {
+                        const today = new Date();
+                        if (today > expiryDate) isExpired = true;
+                    }
+                }
+
+                if (statusDisplay && newDateInput) {
+                    if (isExpired) {
+                        statusDisplay.value = "EXPIRED";
+                        statusDisplay.style.color = "red";
+                        statusDisplay.style.backgroundColor = "#ffe6e6";
+                        newDateInput.disabled = false;
+                        newDateInput.required = true;
+                        newDateInput.value = new Date().toISOString().split('T')[0]; 
+                    } else {
+                        statusDisplay.value = "VALID";
+                        statusDisplay.style.color = "green";
+                        statusDisplay.style.backgroundColor = "#e6ffec";
+                        newDateInput.disabled = true;
+                        newDateInput.required = false;
+                        newDateInput.value = "";
+                    }
+                }
+
+                if(record.images && record.images.photo) {
+                    const imgEl = document.getElementById(`prev_${prefix}_photo`);
+                    if(imgEl) {
+                        imgEl.src = record.images.photo; imgEl.style.display = 'block';
+                        imgEl.parentElement.querySelector('span').style.display = 'none';
+                        imgEl.parentElement.querySelector('p').style.display = 'none';
+                    }
+                }
+            } else {
+                showToast("Record Not Found", "error");
+                foundOldRecordId = null;
+            }
+        }
+
+        // --- INQUIRY LOGIC ---
+        function fetchInquiryDetails() {
+            const lic = document.getElementById('inq_search_lic').value.trim();
+            const cnic = document.getElementById('inq_search_cnic').value.trim();
+            const date = document.getElementById('inq_search_date').value.trim();
+            
+            let record;
+            if(lic) {
+                record = records.find(r => r.licenseNo === lic);
+            } else if(cnic && date) {
+                record = records.find(r => r.cnic === cnic && r.licenseIssueDate === date);
+            }
+
+            if(record) {
+                document.getElementById('inquiry-search-section').classList.add('hidden');
+                document.getElementById('inquiry-form').classList.remove('hidden');
+                document.getElementById('inq_licNo').value = record.licenseNo;
+                document.getElementById('inq_weaponNo').value = record.weaponNumber;
+                document.getElementById('inq_caliber').value = record.caliber;
+                document.getElementById('inq_name').value = record.name;
+                document.getElementById('inq_fatherName').value = record.fatherName || '';
+                document.getElementById('inq_cnic').value = record.cnic;
+                document.getElementById('inq_district').value = record.district;
+                document.getElementById('inq_licenseType').value = record.licenseType;
+                document.getElementById('inq_weaponType').value = record.weaponType;
+                document.getElementById('inq_cartridges').value = record.cartridges;
+                document.getElementById('inq_scope').value = record.validityScope;
+                document.getElementById('inq_status').value = record.status;
+                document.getElementById('inq_address').value = record.address || '';
+                document.getElementById('inq_presentAddress').value = record.presentAddress || '';
+
+                if(record.images && record.images.photo) {
+                    const imgEl = document.getElementById('prev_inq_photo');
+                    imgEl.src = record.images.photo; imgEl.style.display = 'block';
+                    imgEl.parentElement.querySelector('span').style.display = 'none';
+                    imgEl.parentElement.querySelector('p').style.display = 'none';
+                }
+                document.getElementById('inquiry-form').dataset.id = record.id;
+            } else {
+                showToast("Record Not Found", "error");
+            }
+        }
+
+        async function handleInquirySubmit(e) {
+            e.preventDefault();
+            const id = parseInt(e.target.dataset.id);
+            const data = Object.fromEntries(new FormData(e.target));
+            const idx = records.findIndex(r => r.id === id);
+            if(idx !== -1) {
+                records[idx].name = data.name;
+                records[idx].fatherName = data.fatherName;
+                records[idx].cnic = data.cnic;
+                records[idx].district = data.district;
+                records[idx].licenseType = data.licenseType;
+                records[idx].weaponType = data.weaponType;
+                records[idx].cartridges = data.cartridges;
+                records[idx].validityScope = data.validityScope;
+                records[idx].status = data.status;
+                records[idx].address = data.address;
+                records[idx].presentAddress = data.presentAddress;
+                const newPhoto = getImgSrc('prev_inq_photo');
+                if(newPhoto) records[idx].images.photo = newPhoto;
+                
+                await DB.put(records[idx]);
+                saveData();
+                
+                showToast("Record Updated!");
+                e.target.reset();
+                document.getElementById('inquiry-form').classList.add('hidden');
+                document.getElementById('inquiry-search-section').classList.remove('hidden');
+                document.getElementById('prev_inq_photo').src = ""; document.getElementById('prev_inq_photo').style.display = 'none';
+            }
+        }
+
+        // --- FORM SUBMISSION ---
+        async function handleFormSubmit(e, type) {
+            e.preventDefault();
+            const form = e.target;
+            const data = Object.fromEntries(new FormData(form));
+            const prefix = type === 'New License' ? 'n' : type.charAt(0).toLowerCase();
+            const trackingId = generateTrackingId();
+            let licNo = ""; 
+            let weaponNo = data.weaponNumber || "";
+
+            if(type === 'New License') {
+                weaponNo = generateWeaponNo();
+                licNo = generateLicenseNo();
+            } else {
+                // UPDATE LOGIC: Use existing ID to get details
+                // REQUIREMENT: License number cannot be changed.
+                if (foundOldRecordId) {
+                    const oldRecord = records.find(r => r.id === foundOldRecordId);
+                    if (oldRecord) {
+                        // Enforce License Number Retention
+                        licNo = oldRecord.licenseNo;
+                        
+                        // Enforce Weapon Number Retention (implied by "Details Same")
+                        weaponNo = oldRecord.weaponNumber;
+                        
+                        // Special Case for Transfer: New Owner details
+                        let finalName = oldRecord.name;
+                        let finalCNIC = oldRecord.cnic;
+                        let finalFatherName = oldRecord.fatherName || '';
+                        
+                        if(type === 'Transfer') {
+                            finalName = data.name;
+                            finalCNIC = data.cnic_new;
+                        }
+
+                        let finalIssueDate = data.licenseIssueDate; 
+                        let appliedPenalty = 0;
+
+                        const statusField = document.getElementById(`${prefix}_status_display`);
+                        if (statusField && statusField.value === 'EXPIRED') {
+                            appliedPenalty = PENALTY_FEE;
+                        }
+                        if(data.newIssueDate) {
+                            finalIssueDate = data.newIssueDate;
+                        } else {
+                            finalIssueDate = new Date().toISOString().split('T')[0];
+                        }
+
+                        const newRecord = {
+                            id: Date.now(), type: type, applicationNo: trackingId, licenseNo: licNo,
+                            weaponNumber: weaponNo, name: finalName, cnic: finalCNIC, duration: data.duration,
+                            fatherName: finalFatherName, district: oldRecord.district, priority: data.priority, weaponType: oldRecord.weaponType,
+                            caliber: oldRecord.caliber, paymentMethod: data.paymentMethod, paymentStatus: data.paymentStatus,
+                            cartridges: oldRecord.cartridges, validityScope: oldRecord.validityScope, licenseType: oldRecord.licenseType,
+                            status: 'Approved', date: new Date().toLocaleDateString(),
+                            address: oldRecord.address || '',
+                            presentAddress: data.presentAddress, licenseIssueDate: finalIssueDate,
+                            penaltyFee: appliedPenalty,
+                            images: {
+                                photo: getImgSrc(`prev_${prefix}_photo`) || oldRecord.images.photo,
+                                cnicFront: getImgSrc(`prev_${prefix}_cnic_f`) || oldRecord.images.cnicFront,
+                                cnicBack: getImgSrc(`prev_${prefix}_cnic_b`) || oldRecord.images.cnicBack,
+                                signature: getImgSrc(`prev_${prefix}_sig`) || oldRecord.images.signature
+                            }
+                        };
+
+                        // 1. DELETE OLD RECORD
+                        await DB.delete(foundOldRecordId);
+                        
+                        // 2. ADD NEW RECORD
+                        await DB.add(newRecord);
+
+                        // 3. Update Local Cache
+                        records = records.filter(r => r.id !== foundOldRecordId); // Remove old
+                        records.unshift(newRecord); // Add new
+                        foundOldRecordId = null;
+                        saveData();
+                        generateReceipt(newRecord);
+                        
+                        form.reset();
+                        ['photo','cnic_f','cnic_b','sig'].forEach(k => {
+                            const el = document.getElementById(`prev_${prefix}_${k}`);
+                            if(el) { el.src = ""; el.style.display = 'none'; el.parentElement.querySelector('span').style.display='block'; el.parentElement.querySelector('p').style.display='block'; }
+                        });
+                        if(document.getElementById(`${prefix}_status_display`)) document.getElementById(`${prefix}_status_display`).value = "";
+                        if(document.getElementById(`${prefix}_new_issue_date`)) {
+                            document.getElementById(`${prefix}_new_issue_date`).disabled = true;
+                            document.getElementById(`${prefix}_new_issue_date`).value = "";
+                        }
+                        const feeBox = document.getElementById(`fee-display-${prefix}`);
+                        if(feeBox) feeBox.innerHTML = '<div class="fee-row" style="color: #777; font-style: italic;">Please select duration to see fees.</div>';
+                        return; // Exit function as we handled update logic
+                    }
+                }
+                // If no old record found (shouldn't happen if flow is correct), generate fallback or error.
+                if(!licNo) licNo = generateLicenseNo();
+                if(!weaponNo) weaponNo = generateWeaponNo();
+            }
+        }
+
+        // --- RECEIPT GENERATION ---
+        function generateReceipt(record) {
+            document.getElementById('r-name').innerText = record.name;
+            document.getElementById('r-cnic').innerText = record.cnic;
+            document.getElementById('r-district').innerText = record.district;
+            document.getElementById('r-track-id').innerText = record.applicationNo;
+            document.getElementById('r-type').innerText = "PALS (" + record.type.toUpperCase() + ")";
+            document.getElementById('r-lic-no').innerText = record.licenseNo;
+            document.getElementById('r-weapon-no').innerText = record.weaponNumber || "---";
+            document.getElementById('r-lic-type').innerText = record.licenseType || "---";
+            document.getElementById('r-weapon-type').innerText = record.weaponType || "---";
+            document.getElementById('r-issue-date').innerText = record.licenseIssueDate || record.date;
+            document.getElementById('r-priority').innerText = record.priority || "Executive";
+            
+            const now = new Date();
+            document.getElementById('r-datetime').innerText = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+            document.getElementById('r-processing').innerText = PROCESSING_FEE;
+            let licFee = 0;
+            if(record.duration && FEE_STRUCTURE[record.duration]) licFee = FEE_STRUCTURE[record.duration];
+            document.getElementById('r-license').innerText = licFee;
+            
+            const penaltyRow = document.getElementById('receipt-penalty-row');
+            const penaltyVal = document.getElementById('r-penalty');
+            
+            let total = PROCESSING_FEE + licFee;
+            if (record.penaltyFee && record.penaltyFee > 0) {
+                penaltyRow.classList.remove('hidden');
+                penaltyVal.innerText = record.penaltyFee;
+                total += record.penaltyFee;
+            } else {
+                penaltyRow.classList.add('hidden');
+            }
+
+            document.getElementById('r-total').innerText = total + ".0";
+
+            const statusEl = document.getElementById('r-status');
+            if(record.paymentStatus === 'Paid') {
+                statusEl.innerText = "PAID"; statusEl.style.borderColor = "var(--success)"; statusEl.style.color = "var(--success)";
+            } else {
+                statusEl.innerText = "UNPAID"; statusEl.style.borderColor = "var(--danger)"; statusEl.style.color = "var(--danger)";
+            }
+            document.getElementById('receipt-modal').style.display = 'flex';
+        }
+
+        function printReceipt() {
+            document.body.classList.add('printing-receipt');
+            window.print();
+            document.body.classList.remove('printing-receipt');
+        }
+
+        // --- DASHBOARD & STATUS ---
+        function updateDashboardStats() {
+            document.getElementById('stat-total').innerText = records.length;
+            const activeCount = records.filter(r => r.status === 'Approved').length;
+            document.getElementById('stat-issued').innerText = activeCount; 
+        }
+
+        function renderRecordsTable() {
+            const tbody = document.getElementById('recordsTableBody');
+            tbody.innerHTML = '';
+            if(records.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="text-center">No records found.</td></tr>'; return; }
+            records.forEach(rec => {
+                let badgeClass = 'badge-approved';
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td data-label="App No">${rec.applicationNo}</td>
+                    <td data-label="License No">${rec.licenseNo}</td>
+                    <td data-label="Weapon No" style="font-weight:bold; color:var(--primary);">${rec.weaponNumber || '-'}</td>
+                    <td data-label="Name"><strong>${rec.name}</strong></td>
+                    <td data-label="License Type" style="font-weight:bold;">${rec.licenseType || '-'}</td>
+                    <td data-label="Status"><span class="badge ${badgeClass}">${rec.status}</span></td>
+                    <td data-label="Action"><button class="btn btn-icon btn-danger" onclick="deleteRecord(${rec.id})"><i class="fas fa-trash"></i></button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function deleteRecord(id) {
+            if(confirm("Are you sure? This cannot be undone.")) {
+                await DB.delete(id);
+                records = records.filter(r => r.id !== id);
+                saveData();
+                showToast("Record Deleted");
+            }
+        }
+
+        function showStatusResult(id, msg, isError = false) {
+            const el = document.getElementById(id);
+            el.innerHTML = msg; el.style.display = 'block';
+            el.className = 'status-result-box ' + (isError ? 'error' : 'success');
+        }
+
+        function checkPublicStatus() {
+            const appNo = document.getElementById('publicAppNo').value.trim();
+            const found = records.find(r => r.applicationNo === appNo);
+            if(found) {
+                showStatusResult('publicStatusResult', `<div style="text-align:left"><h4 style="margin-bottom:10px; color:var(--primary);">Application Found</h4><p><strong>Name:</strong> ${found.name}</p><p><strong>Weapon No:</strong> ${found.weaponNumber}</p><p><strong>Status:</strong> ${found.status}</p><p style="margin-top:5px; font-size:16px; font-weight:bold; color:var(--accent);">License No: ${found.licenseNo}</p></div>`);
+            } else { showStatusResult('publicStatusResult', 'Application Number not found.', true); }
+        }
+
+        function checkInternalStatus() {
+            const appNo = document.getElementById('internalAppNo').value.trim();
+            const found = records.find(r => r.applicationNo === appNo);
+            if(found) {
+                showStatusResult('internalStatusResult', `<div style="text-align:left"><h4 style="margin-bottom:10px; color:var(--primary);">Application Found</h4><p><strong>Name:</strong> ${found.name}</p><p><strong>Weapon No:</strong> ${found.weaponNumber}</p><p><strong>Status:</strong> ${found.status}</p><p style="margin-top:5px; font-size:16px; font-weight:bold; color:var(--accent);">License No: ${found.licenseNo}</p></div>`);
+            } else { showStatusResult('internalStatusResult', 'Application Number not found.', true); }
+        }
+
+        function verifyPublicLicense() {
+            const licNo = document.getElementById('publicLicNo').value.trim();
+            const found = records.find(r => r.licenseNo === licNo);
+            if(found) {
+                const photoSrc = found.images.photo || 'https://picsum.photos/seed/license/100/120.jpg';
+                
+                let expiryDateObj = getExpiryDateObj(found.licenseIssueDate, found.duration);
+                let expiryDateDisplay = "N/A";
+                let statusText = "Valid";
+                let statusColor = "var(--success)";
+                
+                if (expiryDateObj) {
+                    expiryDateDisplay = expiryDateObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                    const today = new Date();
+                    if (today > expiryDateObj) {
+                        statusText = "Expired";
+                        statusColor = "var(--danger)";
+                    }
+                }
+                
+                let licTypeClass = found.licenseType === 'Prohibited Bore' ? 'badge-prohibited' : 'badge-nonprohibited';
+
+                showStatusResult('publicVerifyResult', `
+                    <div class="verify-card" id="current-verification-card">
+                        <div class="verify-photo"><img src="${photoSrc}" alt="Photo"></div>
+                        <div class="verify-details">
+                            <h4><i class="fas fa-check-circle" style="color:var(--success);"></i> License Verified</h4>
+                            <div class="verify-row"><span class="verify-label">Name:</span><span class="verify-value">${found.name}</span></div>
+                            <div class="verify-row"><span class="verify-label">Type:</span><span class="verify-value"><span class="badge ${licTypeClass}">${found.licenseType || '-'}</span></span></div>
+                            <div class="verify-row"><span class="verify-label">License No:</span><span class="verify-value">${found.licenseNo}</span></div>
+                            <div class="verify-row"><span class="verify-label">Weapon:</span><span class="verify-value">${found.weaponType} (${found.caliber})</span></div>
+                            <div class="verify-row"><span class="verify-label">Weapon No:</span><span class="verify-value" style="color:var(--accent);">${found.weaponNumber}</span></div>
+                            <div class="verify-row"><span class="verify-label">Cartridges:</span><span class="verify-value">${found.cartridges}</span></div>
+                            <div class="verify-row"><span class="verify-label">Scope:</span><span class="verify-value">${found.validityScope}</span></div>
+                            <div style="margin-top:15px; border-top:1px dashed #ccc; padding-top:10px;"></div>
+                            <div class="verify-row"><span class="verify-label">Issue Date:</span><span class="verify-value">${found.licenseIssueDate || found.date}</span></div>
+                            <div class="verify-row"><span class="verify-label">Expiry Date:</span><span class="verify-value" style="color:var(--primary); font-weight:800;">${expiryDateDisplay}</span></div>
+                            <div class="verify-row" style="margin-top:10px; border-bottom:none;"><span class="verify-label">Status:</span><span class="verify-value" style="color:${statusColor}; font-weight:900; font-size:18px;">${statusText}</span></div>
+                        </div>
+                        <div class="verify-actions">
+                            <button class="btn btn-primary" onclick="printVerification()"><i class="fas fa-print"></i> Print</button>
+                            <button class="btn btn-danger" onclick="closeVerification()"><i class="fas fa-times"></i> Close</button>
+                        </div>
+                    </div>
+                `);
+            } else { 
+                showStatusResult('publicVerifyResult', 'License not found.', true); 
+            }
+        }
+
+        function printVerification() {
+            document.body.classList.add('printing-verification');
+            window.print();
+            document.body.classList.remove('printing-verification');
+        }
+
+        function closeVerification() {
+            document.getElementById('publicVerifyResult').style.display = 'none';
+            document.getElementById('publicLicNo').value = '';
+        }
+    </script>
+</body>
+</html>
